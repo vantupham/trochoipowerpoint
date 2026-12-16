@@ -17,7 +17,7 @@ Trò chơi lớp học thêm một thẻ mới vào PowerPoint. Giáo viên ch�
 
 ![Thẻ Trò chơi lớp học trên thanh công cụ PowerPoint](ribbon/ribbon_preview.png)
 
-![Chín giao diện có sẵn](ribbon/themes_preview.png)
+![Các trò chơi được tạo thành slide trong PowerPoint](ribbon/powerpoint-view.png)
 
 ## Điểm nổi bật
 
