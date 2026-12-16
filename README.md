@@ -7,9 +7,9 @@
 ![Nền tảng](https://img.shields.io/badge/PowerPoint-Windows-c43e1c)
 ![Miễn phí](https://img.shields.io/badge/gi%C3%A1-mi%E1%BB%85n%20ph%C3%AD-orange)
 
-### [⬇ Tải bản mới nhất (3.8)](https://github.com/vantupham/trochoipowerpoint/releases/latest)
+### [⬇ Tải bản mới nhất (4.0)](https://github.com/vantupham/trochoipowerpoint/releases/latest)
 
-Tải tệp **TroChoiLopHoc-3.8-CaiDat.zip** trong mục *Assets* của trang phát hành.
+Tải tệp **TroChoiLopHoc-4.0-CaiDat.zip** trong mục *Assets* của trang phát hành.
 
 ---
 
@@ -44,7 +44,7 @@ Trò chơi lớp học thêm một thẻ mới vào PowerPoint. Giáo viên ch�
 
 ## Cài đặt
 
-1. [Tải tệp **TroChoiLopHoc-3.8-CaiDat.zip**](https://github.com/vantupham/trochoipowerpoint/releases/latest).
+1. [Tải tệp **TroChoiLopHoc-4.0-CaiDat.zip**](https://github.com/vantupham/trochoipowerpoint/releases/latest).
 2. Chuột phải vào tệp zip, chọn **Extract All** để giải nén. Không chạy tệp trực tiếp bên trong zip.
 3. Đóng PowerPoint, mở thư mục vừa giải nén và bấm đúp **1_CaiDat.bat**.
    - Nếu Windows hiện *"Windows protected your PC"*, bấm **More info** rồi **Run anyway**.
@@ -173,7 +173,7 @@ Cấp học: **MN** Mầm non, **TH** Tiểu học, **TrH** Trung học. Cột *
 ## Lưu ý an toàn
 
 - Chỉ tải add-in từ [trang phát hành chính thức](https://github.com/vantupham/trochoipowerpoint/releases) hoặc liên kết trong video của kênh YouTube @phamvantu.
-- Nếu nhận gói cài đặt qua kênh khác, hãy đối chiếu mã SHA-256 với tệp **SHA256SUMS.txt** trên trang phát hành. Trong PowerShell: `Get-FileHash TroChoiLopHoc-3.8-CaiDat.zip`.
+- Nếu nhận gói cài đặt qua kênh khác, hãy đối chiếu mã SHA-256 với tệp **SHA256SUMS.txt** trên trang phát hành. Trong PowerShell: `Get-FileHash TroChoiLopHoc-4.0-CaiDat.zip`.
 - Không mở tệp .pptm hoặc .ppam từ người lạ, nhất là khi đã bật quyền chèn macro.
 - Với máy của trường hoặc phòng máy, hãy hỏi bộ phận tin học trước khi cài.
 - Sao lưu bài giảng quan trọng trước khi tạo trò chơi.
