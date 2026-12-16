@@ -15,6 +15,8 @@ Tải tệp **TroChoiLopHoc-3.8-CaiDat.zip** trong mục *Assets* của trang ph
 
 Trò chơi lớp học thêm một thẻ mới vào PowerPoint. Giáo viên chọn trò, nhập câu hỏi vào bảng có sẵn, bấm **Tạo**, và trò chơi được dựng thành các slide hoàn chỉnh ngay trong bài giảng. Học sinh chơi trên màn hình chung của lớp, không cần máy tính hay điện thoại riêng.
 
+![Thẻ Trò chơi lớp học trên thanh công cụ PowerPoint](ribbon/ribbon_preview.png)
+
 ![Chín giao diện có sẵn](ribbon/themes_preview.png)
 
 ## Điểm nổi bật
