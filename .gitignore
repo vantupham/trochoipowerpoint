@@ -1,0 +1,17 @@
+# Sản phẩm đóng gói (tạo bằng DongGoi.bat, phát hành qua GitHub Releases)
+dist/
+
+# Tệp khóa tạm của Office
+~$*
+
+# Python
+__pycache__/
+*.pyc
+
+# Hệ điều hành
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Nhật ký
+*.log
