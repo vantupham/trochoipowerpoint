@@ -19,9 +19,23 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (Image, KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table,
                                 TableStyle)
 
-FD = "/usr/share/fonts/truetype/dejavu/"
-pdfmetrics.registerFont(TTFont("DV", FD + "DejaVuSans.ttf"))
-pdfmetrics.registerFont(TTFont("DVB", FD + "DejaVuSans-Bold.ttf"))
+def find_dejavu_dir() -> Path:
+    """Tim thu muc co DejaVuSans.ttf: Linux, Windows, hoac ban di kem matplotlib."""
+    candidates = [Path("/usr/share/fonts/truetype/dejavu"), Path("C:/Windows/Fonts")]
+    try:
+        import matplotlib
+        candidates.append(Path(matplotlib.__file__).parent / "mpl-data" / "fonts" / "ttf")
+    except ImportError:
+        pass
+    for d in candidates:
+        if (d / "DejaVuSans.ttf").exists() and (d / "DejaVuSans-Bold.ttf").exists():
+            return d
+    sys.exit("Khong tim thay phong DejaVuSans.ttf (cai fonts-dejavu hoac: pip install matplotlib)")
+
+
+FD = find_dejavu_dir()
+pdfmetrics.registerFont(TTFont("DV", str(FD / "DejaVuSans.ttf")))
+pdfmetrics.registerFont(TTFont("DVB", str(FD / "DejaVuSans-Bold.ttf")))
 pdfmetrics.registerFontFamily("DV", normal="DV", bold="DVB")
 
 NAVY = HexColor("#1F3864")
