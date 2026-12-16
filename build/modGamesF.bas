@@ -130,6 +130,8 @@ Private Function AddPickRow(ByVal s As Slide, ByRef vals() As String, ByVal x As
             TrigClick seq, t, ov, False, msoAnimEffectZoom
             TrigWith seq, pr, False, msoAnimEffectZoom
             TrigHop seq, pr
+            ' Ban 4.0: loi khen tu an sau khoang 5 giay (khong che ket qua)
+            TrigAfter seq, pr, 3.4, True
             Set okShp = t
         Else
             Set ov = s.Shapes.AddShape(msoShapeNoSymbol, tx + cw * 0.3, ty + ch / 2 - cw * 0.2, cw * 0.4, cw * 0.4)

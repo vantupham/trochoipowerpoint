@@ -1,5 +1,21 @@
 # Ghi chú phát hành
 
+## Phiên bản 4.0 (tháng 12/2026): lời khen tự ẩn sau 5 giây
+
+- Lời khen có nhân vật, khung "Đúng hết rồi / Ghép xong", thông báo thắng của Kéo co, Đua về đích, Tìm từ: hiện, nhún nhảy rồi **tự ẩn sau 5 giây**, không còn che kết quả. Khung đáp án đúng (viền xanh, ô số đúng...) vẫn giữ nguyên.
+- Trò dùng hiệu ứng (Tìm hình giống nhau, Ghép hình với bóng, Đếm và chọn số, Nhận biết, Nghe tiếng đoán vật ở cách chơi Bấm): lời khen tự mờ đi sau khoảng 5 giây, không cần macro.
+- Trò có macro dùng bộ hẹn giờ của Windows: trong 5 giây đó vẫn bấm, kéo bình thường; thoát trình chiếu thì mọi lời khen đang hiện được ẩn ngay để không bị lưu vào bài.
+- Kéo co và Đua về đích ghi nhận đội thắng bằng thẻ ẩn của slide, nên khi thông báo đã ẩn thì vẫn không kéo tiếp hay đổi đội thắng; bấm Đặt lại để chơi ván mới.
+- Tạo lại trò để dùng bản mới.
+
+## Phiên bản 3.9 (tháng 12/2026): Ném bóng vào rổ giống thật hơn
+
+- Quả bóng rổ có gân: đường ngang, đường dọc qua tâm và hai đường gân cong hai bên.
+- Khi kéo, quả bóng giữ nguyên hình tròn có gân (trước đây hiện thành ô vuông màu cam). Bóng được kéo trực tiếp trên slide.
+- Thả đúng rổ: bóng bay vòng cung lên trên vành rổ, rơi nhanh dần xuyên qua vành, chui vào sau lưới và nhỏ dần, lưới rung rồi bóng biến mất. Sai thì bóng bật về như cũ.
+- Phần chạy kéo thả hỗ trợ mục kéo là một nhóm hình (bấm vào phần nào của nhóm cũng kéo cả nhóm).
+- Tạo lại trò để có quả bóng mới.
+
 ## Phiên bản 3.8 (tháng 12/2026): gói cài đặt cho giáo viên
 
 - Gói phát hành mới `TroChoiLopHoc-<phiên bản>-CaiDat.zip`: add-in dựng sẵn, giáo viên chỉ giải nén và bấm đúp **1_CaiDat.bat**, không cần chạy DongGoi.bat. Kèm SHA256SUMS.txt để kiểm tra tệp tải về.

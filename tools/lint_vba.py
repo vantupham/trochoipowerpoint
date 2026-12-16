@@ -21,7 +21,7 @@ BUILTINS = """choose curdir curdir$ len mid mid$ left left$ right right$ instr i
 val str str$ isnumeric trim trim$ ltrim rtrim ucase ucase$ lcase lcase$ int fix rnd randomize iif array chrw chrw$ chr chr$ ascw asc abs
 sqr cos sin atn tan exp log format format$ now timer doevents environ environ$ dir dir$ freefile eof createobject isarray isempty
 iserror isobject err application activepresentation activewindow slideshowwindows rgb sgn space space$ string$ strconv
-strptr vba unload clnglng clngptr typename vartype isnull round hex hex$ msgbox debug kill mkdir filelen""".split()
+strptr vba unload clnglng clngptr typename vartype isnull round hex hex$ msgbox debug kill mkdir filelen addressof""".split()
 
 TYPES = {"themet"}
 

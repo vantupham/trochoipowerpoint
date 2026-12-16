@@ -229,6 +229,45 @@ Private Function PraiseBox(ByVal s As Slide, ByRef th As ThemeT) As Shape
     Set PraiseBox = pr
 End Function
 
+' Ban 3.9: qua bong ro co gan (mot nhom: than cam, duong ngang, duong doc, hai gan cong)
+Private Function DrawBasketball(ByVal s As Slide, ByVal x As Single, ByVal y As Single, ByVal d As Single) As Shape
+    Dim body As Shape, ln As Shape, nm(0 To 4) As Variant, r As Single, cx As Single, cy As Single
+    Dim k As Long, sg As Single, pts(0 To 3, 0 To 1) As Single, seam As Long, wSeam As Single
+    r = d / 2: cx = x + r: cy = y + r
+    seam = RGB(70, 35, 12)
+    wSeam = d * 0.035
+    If wSeam < 1.25 Then wSeam = 1.25
+    Set body = s.Shapes.AddShape(msoShapeOval, x, y, d, d)
+    Paint body, RGB(239, 108, 0)
+    body.Line.Visible = msoTrue: body.Line.ForeColor.RGB = seam: body.Line.Weight = wSeam
+    SoftShadow body
+    body.Name = "CLG_BallBody"
+    nm(0) = body.Name
+    ' Duong doc va duong ngang qua tam
+    Set ln = s.Shapes.AddLine(cx, y + d * 0.01, cx, y + d * 0.99)
+    ln.Line.ForeColor.RGB = seam: ln.Line.Weight = wSeam
+    ln.Name = "CLG_BallSeam1"
+    nm(1) = ln.Name
+    Set ln = s.Shapes.AddLine(x + d * 0.01, cy, x + d * 0.99, cy)
+    ln.Line.ForeColor.RGB = seam: ln.Line.Weight = wSeam
+    ln.Name = "CLG_BallSeam2"
+    nm(2) = ln.Name
+    ' Hai gan cong hai ben, cong vao phia tam
+    For k = 0 To 1
+        sg = IIf(k = 0, -1, 1)
+        pts(0, 0) = cx + sg * r * 0.55: pts(0, 1) = cy - r * 0.83
+        pts(1, 0) = cx + sg * r * 0.2: pts(1, 1) = cy - r * 0.4
+        pts(2, 0) = cx + sg * r * 0.2: pts(2, 1) = cy + r * 0.4
+        pts(3, 0) = cx + sg * r * 0.55: pts(3, 1) = cy + r * 0.83
+        Set ln = s.Shapes.AddCurve(pts)
+        ln.Fill.Visible = msoFalse
+        ln.Line.ForeColor.RGB = seam: ln.Line.Weight = wSeam
+        ln.Name = "CLG_BallSeam" & (3 + k)
+        nm(3 + k) = ln.Name
+    Next k
+    Set DrawBasketball = s.Shapes.Range(nm).Group
+End Function
+
 Private Function AnswerBtn(ByVal s As Slide, ByRef th As ThemeT) As Shape
     Set AnswerBtn = AddBox(s, SW * 0.04, SH * 0.88, SW * 0.18, SH * 0.09, th.Primary, TX(U("ĐÁP ÁN"), U("ANSWER")), FS(20), th.OnPrimary, th)
     AnswerBtn.Name = "CLG_ShowAnswer"
@@ -511,11 +550,8 @@ Public Function GenNemBong(ByVal rows As Collection, ByVal opts As Variant, ByVa
                 okRing = ring.Name
             End If
         Next j
-        d = SH * 0.1
-        Set ball = s.Shapes.AddShape(msoShapeOval, SW * 0.5 - d / 2, SH * 0.765, d, d)
-        Paint ball, RGB(239, 108, 0)
-        ball.Line.Visible = msoTrue: ball.Line.ForeColor.RGB = RGB(93, 55, 22): ball.Line.Weight = 2
-        SoftShadow ball
+        d = SH * 0.11
+        Set ball = DrawBasketball(s, SW * 0.5 - d / 2, SH * 0.76, d)
         ball.Name = "CLG_Ball"
         MakeDraggable ball, key
         ball.Tags.Add "CLG_OKSHAPE", okRing & "|" & pr.Name

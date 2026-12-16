@@ -4,7 +4,7 @@ Attribute VB_Name = "modMain"
 ' ===========================================================================
 Option Explicit
 
-Public Const APP_VERSION As String = "3.8"
+Public Const APP_VERSION As String = "4.0"
 Public Const RELEASE_URL As String = "https://github.com/vantupham/trochoipowerpoint/releases/latest"
 
 ' Trang thai dung chung khi dang sinh slide

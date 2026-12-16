@@ -24,12 +24,20 @@ Private Declare PtrSafe Sub Sleep Lib "kernel32" (ByVal dwMilliseconds As Long)
 Private Declare PtrSafe Function GetCursorPos Lib "user32" (lpPoint As POINTAPI) As Long
 Private Declare PtrSafe Function GetAsyncKeyState Lib "user32" (ByVal vKey As Long) As Integer
 Private Declare PtrSafe Function GetClientRect Lib "user32" (ByVal hwnd As LongPtr, lpRect As RECTAPI) As Long
+Private Declare PtrSafe Function SetTimer Lib "user32" (ByVal hwnd As LongPtr, ByVal nIDEvent As LongPtr, ByVal uElapse As Long, ByVal lpTimerFunc As LongPtr) As LongPtr
+Private Declare PtrSafe Function KillTimer Lib "user32" (ByVal hwnd As LongPtr, ByVal nIDEvent As LongPtr) As Long
+Private mHideTimer As LongPtr
 #Else
+Private Declare Function SetTimer Lib "user32" (ByVal hwnd As Long, ByVal nIDEvent As Long, ByVal uElapse As Long, ByVal lpTimerFunc As Long) As Long
+Private Declare Function KillTimer Lib "user32" (ByVal hwnd As Long, ByVal nIDEvent As Long) As Long
+Private mHideTimer As Long
 Private Declare Sub Sleep Lib "kernel32" (ByVal dwMilliseconds As Long)
 Private Declare Function GetCursorPos Lib "user32" (lpPoint As POINTAPI) As Long
 Private Declare Function GetAsyncKeyState Lib "user32" (ByVal vKey As Long) As Integer
 Private Declare Function GetClientRect Lib "user32" (ByVal hwnd As Long, lpRect As RECTAPI) As Long
 #End If
+
+Private mHide As Collection    ' hinh cho an: Array(slide, ten, thoi diem)
 
 ' Cua so dang nam duoi con tro (cua so trinh chieu) va khung cua no theo pixel man hinh
 #If Win64 Then
@@ -329,12 +337,13 @@ Private Sub MoveRacer(ByVal shp As Shape, ByVal delta As Long)
     KidMoveTo parts, tok, b, tok.Top
     If p = steps Then
         Set win = sld.Shapes("CLG_WIN")
-        If win.Visible = msoFalse Then
+        If sld.Tags("CLG_WON") <> "1" Then
+            sld.Tags.Add "CLG_WON", "1"
             names = Split(sld.Tags("CLG_ITEMS"), ChrW(&H241F))
             If CLng(idx) - 1 <= UBound(names) Then
                 win.TextFrame.TextRange.Text = names(CLng(idx) - 1) & sld.Tags("CLG_TXT_WIN")
             End If
-            win.Visible = msoTrue
+            ShowTemp sld, "CLG_WIN", 5
         End If
     End If
 done:
@@ -350,6 +359,7 @@ Public Sub CLG_DuaLai(shp As Shape)
         KidMoveTo KidParts(sld, tok), tok, Val(sld.Tags("CLG_X0")), tok.Top
         sld.Tags.Add "CLG_P_" & i, "0"
     Next i
+    sld.Tags.Add "CLG_WON", ""
     sld.Shapes("CLG_WIN").Visible = msoFalse
 End Sub
 
@@ -545,6 +555,49 @@ Private Sub ShowCheer(ByVal sld As Object, ByVal nm As String)
     If t.Visible = msoTrue Then Exit Sub
     t.Visible = msoTrue
     Hop t
+    AutoHide sld, nm, 5
+End Sub
+
+' Ban 4.0: loi khen, thong bao chuc mung tu an sau "secs" giay (khong che ket qua).
+' Dung bo hen gio cua Windows: macro ket thuc ngay, nguoi choi van bam, keo binh thuong.
+Private Sub AutoHide(ByVal sld As Object, ByVal nm As String, ByVal secs As Double)
+    Dim i As Long, it As Variant
+    On Error Resume Next
+    If mHide Is Nothing Then Set mHide = New Collection
+    ' Hien lai cung mot hinh: tinh lai thoi gian tu dau
+    For i = mHide.Count To 1 Step -1
+        it = mHide(i)
+        If it(0) Is sld And it(1) = nm Then mHide.Remove i
+    Next i
+    mHide.Add Array(sld, nm, Timer + secs)
+    If mHideTimer = 0 Then mHideTimer = SetTimer(0, 0, 400, AddressOf CLG_HideTick)
+End Sub
+
+' Hien mot thong bao (khong phai nhom loi khen) va hen gio an
+Private Sub ShowTemp(ByVal sld As Object, ByVal nm As String, ByVal secs As Double)
+    On Error Resume Next
+    sld.Shapes(nm).Visible = msoTrue
+    AutoHide sld, nm, secs
+End Sub
+
+' Goi boi bo hen gio cua Windows (khong goi truc tiep). Het trinh chieu: an het, dung hen gio
+Public Sub CLG_HideTick(ByVal hwnd As LongPtr, ByVal uMsg As Long, ByVal idEvent As LongPtr, ByVal dwTime As Long)
+    Dim i As Long, it As Variant, nowT As Double, live As Boolean
+    On Error Resume Next
+    nowT = Timer
+    live = (SlideShowWindows.Count > 0)
+    If Not mHide Is Nothing Then
+        For i = mHide.Count To 1 Step -1
+            it = mHide(i)
+            If (Not live) Or nowT >= it(2) Or nowT < it(2) - 3600 Then
+                it(0).Shapes(CStr(it(1))).Visible = msoFalse
+                mHide.Remove i
+            End If
+        Next i
+        If mHide.Count > 0 Then Exit Sub
+    End If
+    KillTimer 0, mHideTimer
+    mHideTimer = 0
 End Sub
 
 ' Thu nho dan muc ve mot diem roi an (tra lai kich thuoc cu de Lam lai)
@@ -571,11 +624,68 @@ Private Sub FxEat(ByVal sld As Object, ByVal shp As Object, ByVal z As Object)
 End Sub
 
 Private Sub FxHoop(ByVal sld As Object, ByVal shp As Object, ByVal z As Object)
+    Dim net As Object, cx As Double, topY As Double, botY As Double, w As Double, h As Double
+    Dim f As Long, frames As Long, k As Double, y0 As Double, y1 As Double, sc As Double, n As Long
     On Error Resume Next
-    SlideTo shp, z.Left + (z.Width - shp.Width) / 2, z.Top - shp.Height * 0.6
-    ShrinkTo shp, z.Left + z.Width / 2, z.Top - shp.Height * 0.1, 10, z.Height * 0.7
-    Shake PulseShape(sld, z)
+    Set net = PulseShape(sld, z)
+    w = shp.Width: h = shp.Height
+    If net Is Nothing Then
+        cx = z.Left + z.Width / 2: topY = z.Top: botY = z.Top + z.Height
+    Else
+        cx = net.Left + net.Width / 2: topY = net.Top: botY = net.Top + net.Height
+    End If
+    ' 1. Bay vong cung len ngay tren vanh ro
+    y0 = topY - h * 1.1
+    ArcTo shp, cx - w / 2, y0
+    ' 2. Nam sau luoi (nhin nhu roi vao trong ro)
+    If Not net Is Nothing Then
+        Do While shp.ZOrderPosition > net.ZOrderPosition And n < 300
+            shp.ZOrder msoSendBackward
+            n = n + 1
+        Loop
+    End If
+    ' 3. Roi tu do (nhanh dan) qua vanh va luoi, nho dan mot chut
+    y1 = botY - h * 0.3
+    frames = 18
+    For f = 1 To frames
+        k = (f / frames) ^ 2
+        sc = 1 - 0.22 * f / frames
+        shp.Width = w * sc: shp.Height = h * sc
+        shp.Left = cx - w * sc / 2
+        shp.Top = y0 + (y1 - y0) * k
+        DoEvents
+        Sleep 20
+    Next f
+    Shake net
+    shp.Visible = msoFalse
+    shp.Width = w: shp.Height = h
 End Sub
+
+' Bay theo vong cung (len cao roi ha xuong) toi vi tri moi
+Private Sub ArcTo(ByVal shp As Object, ByVal x As Double, ByVal y As Double)
+    Dim a As Double, b As Double, f As Long, t As Double, lift As Double
+    a = shp.Left: b = shp.Top
+    lift = shp.Height * 1.2
+    For f = 1 To 14
+        t = f / 14
+        shp.Left = a + (x - a) * t
+        shp.Top = b + (y - b) * t - lift * 4 * t * (1 - t)
+        DoEvents
+        Sleep 14
+    Next f
+End Sub
+
+' Muc keo duoc: neu bam vao hinh con cua mot nhom keo duoc thi tra ve ca nhom
+Private Function DragRoot(ByVal shp As Object) As Object
+    Dim g As Object
+    Set DragRoot = shp
+    On Error Resume Next
+    If shp.Tags("CLG_DRAG") = "1" Then Exit Function
+    Set g = shp.ParentGroup
+    If Not g Is Nothing Then
+        If g.Tags("CLG_DRAG") = "1" Then Set DragRoot = g
+    End If
+End Function
 
 ' O chi chua mot muc (CLG_ONE, vd Xep chu): ghi o dang bi chiem va muc nam o o nao
 Private Sub Occupy(ByVal shp As Object, ByVal z As Object)
@@ -745,6 +855,8 @@ Public Sub CLG_KeoTha(shp As Shape)
     Dim oldLineOn As Long, oldLineColor As Long, oldLineW As Single, lineSaved As Boolean
 
     If mDragging Then Exit Sub
+    ' Ban 3.9: muc keo la mot nhom (qua bong ro co gan): bam vao hinh con thi keo ca nhom
+    Set shp = DragRoot(shp)
     ' Bo qua cu bam vua dung de tha (PowerPoint co the bao lai cu bam do)
     If mLastDrop > 0 Then
         If Abs(Timer - mLastDrop) < 0.35 Then Exit Sub
@@ -770,9 +882,13 @@ Public Sub CLG_KeoTha(shp As Shape)
     End If
     ' O noi chay theo chuot; neu khong tao duoc thi keo truc tiep hinh tren slide
     ' Muc la hinh anh: keo truc tiep tren slide (o noi chi ve duoc chu)
-    If shp.Tags("CLG_HASIMG") = "" Then useOv = OverlayStart(shp, sc, CLng(pt.x - dx * sc), CLng(pt.y - dy * sc))
+    ' Nhom hinh (bong ro co gan) cung keo truc tiep de giu nguyen hinh dang
+    If shp.Tags("CLG_HASIMG") = "" And shp.Type <> msoGroup Then useOv = OverlayStart(shp, sc, CLng(pt.x - dx * sc), CLng(pt.y - dy * sc))
     If useOv Then
         shp.Visible = msoFalse
+    ElseIf shp.Type = msoGroup Then
+        ' Nhom: chi dua len tren cung, khong doi vien (vien nhom ap cho moi hinh con)
+        shp.ZOrder msoBringToFront
     Else
         hadShadow = shp.Shadow.Visible
         shp.Shadow.Visible = msoFalse
@@ -1028,7 +1144,7 @@ End Sub
 Private Sub KeoCoMove(ByVal sld As Object, ByVal dirn As Long)
     Dim pos As Long, steps As Long, stepW As Double, s As Object, f As Long, dx As Double
     On Error GoTo done
-    If sld.Shapes("CLG_WIN").Visible = msoTrue Then Exit Sub
+    If sld.Tags("CLG_WON") = "1" Then Exit Sub
     pos = CLng(Val(sld.Tags("CLG_POS")))
     steps = CLng(Val(sld.Tags("CLG_STEPS")))
     stepW = Val(sld.Tags("CLG_STEPW"))
@@ -1044,7 +1160,8 @@ Private Sub KeoCoMove(ByVal sld As Object, ByVal dirn As Long)
     Next f
     If Abs(pos) >= steps Then
         SetText sld, "CLG_WIN", IIf(pos < 0, sld.Tags("CLG_NAME_L"), sld.Tags("CLG_NAME_R")) & sld.Tags("CLG_TXT_WIN")
-        ShowShape sld, "CLG_WIN", True
+        sld.Tags.Add "CLG_WON", "1"
+        ShowTemp sld, "CLG_WIN", 5
         KeoCoKidsEnd sld, pos
     End If
 done:
@@ -1128,6 +1245,7 @@ Public Sub CLG_KeoCoLai(shp As Shape)
     Next s
     sld.Tags.Add "CLG_POS", "0"
     sld.Tags.Add "CLG_QI", "-1"
+    sld.Tags.Add "CLG_WON", ""
     ShowShape sld, "CLG_WIN", False
     KeoCoKidsEnd sld, 0
     CLG_KeoCoCau shp
@@ -1355,7 +1473,7 @@ Public Sub CLG_TimTuChon(shp As Shape)
         For k = 0 To n - 1
             If sld.Tags("CLG_F_" & k) = "1" Then nf = nf + 1
         Next k
-        If nf = n Then ShowShape sld, "CLG_WIN", True
+        If nf = n Then ShowTemp sld, "CLG_WIN", 5
     Else
         shp.Fill.ForeColor.RGB = CLng(sld.Tags("CLG_COL_BAD"))
         DoEvents
