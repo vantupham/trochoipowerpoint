@@ -1,0 +1,1277 @@
+' ===========================================================================
+'  Hop Tuy chinh (UserForm CLG_SettingsForm). Bo dong goi tao UserForm trong
+'  va chep doan ma nay vao; moi o, nut deu duoc tao bang ma trong Setup.
+'  8 the: Giao dien, Chu, Luat choi, Nhan va ngon ngu, Nhan vat, Y tuong, Noi dung, Cua toi; ben phai la o xem truoc.
+' ===========================================================================
+Option Explicit
+
+Public Action As String
+Public ResultOpts As Variant
+Public ResultCfg As String
+Public ResultRows As Collection
+
+Private mInS As Slide
+Private mG As String
+Private mDefs As Variant
+Private mCfg As String
+Private mEvts As Collection
+Private mReady As Boolean
+
+Private txtTitle As Object
+Private cboTheme As Object
+Private cboFont As Object
+Private cboSize As Object
+Private cboLang As Object
+Private cboSound As Object
+Private cboChar As Object
+Private cboCharN As Object
+Private cboCharMix As Object
+Private cboCharAnim As Object
+Private cboIdea As Object
+Private cboSubj As Object
+Private cboClass As Object
+Private txtClassName As Object
+Private cboMyBg As Object
+Private cboMyPri As Object
+Private cboMyAcc As Object
+Private lblBgImg As Object
+Private lblLogo As Object
+Private cboLogoPos As Object
+Private txtPraise As Object
+Private txtEnc As Object
+Private cboThm As Object
+Private txtThmName As Object
+Private mBgImg As String
+Private cboShuf As Object
+Private cboShufOpt As Object
+Private cboTimer As Object
+Private mLogo As String
+Private lblMuc As Object
+Private lblIdea As Object
+Private lblTry As Object
+Private txtMore As Object
+Private txtMyName As Object
+Private mIdeas As Collection
+Private mOptCtl() As Object
+Private mLblCap() As Object
+Private mLblTxt() As Object
+
+Private pvBg As Object
+Private pvBar As Object
+Private pvCard As Object
+Private pvNext As Object
+Private pvT(0 To 9) As Object
+Private mRows As Collection
+Private mSamples As Variant
+
+Private Const UI_FONT As String = "Segoe UI"
+
+' ---------------------------------------------------------------------------
+'  Tao giao dien
+' ---------------------------------------------------------------------------
+Public Sub Setup(ByVal inS As Slide)
+    Dim mp As Object, pg As Object, i As Long, y As Single, ch As Variant, k As Long
+    Dim cur As Variant, labels As Variant, c As Object, nOpt As Long, col As Long, row As Long, v As Variant
+    Dim compact As Boolean, cx As Single, cy As Single, cw As Single
+
+    Set mInS = inS
+    mG = inS.Tags(TAG_GAME)
+    mDefs = GameOpts(mG)
+    mCfg = inS.Tags(TAG_CFG)
+    Set mEvts = New Collection
+    cur = ReadOpts(FindTable(inS, "OPTS").Table)
+
+    ' Thanh tieu de cua hop thoai khong hien duoc tieng Viet co dau: dung chu khong dau
+    Me.Caption = "Tuy chinh tro choi: " & NoMark(GameTitle(mG))
+    On Error Resume Next
+    Set mRows = ReadRows(FindTable(inS, "DATA").Table)
+    mSamples = GameSamples(mG)
+    On Error GoTo 0
+    If mRows Is Nothing Then Set mRows = New Collection
+    Me.Width = 650
+    Me.Height = 400
+    Me.Font.Name = UI_FONT
+
+    Set mp = Me.Controls.Add("Forms.MultiPage.1", "mpMain")
+    mp.Left = 6: mp.Top = 6: mp.Width = 396: mp.Height = 318
+    mp.Font.Name = UI_FONT
+    mp.Font.Size = 9
+    Do While mp.Pages.Count < 8
+        mp.Pages.Add
+    Loop
+    mp.Pages(0).Caption = U("Giao diện")
+    mp.Pages(1).Caption = U("Chữ")
+    mp.Pages(2).Caption = U("Luật chơi")
+    mp.Pages(3).Caption = U("Nhãn và ngôn ngữ")
+    mp.Pages(4).Caption = U("Nhân vật")
+    mp.Pages(5).Caption = U("Ý tưởng")
+    mp.Pages(6).Caption = U("Nội dung")
+    mp.Pages(7).Caption = U("Của tôi")
+
+    ' --- The Giao dien
+    Set pg = mp.Pages(0)
+    AddLbl pg, 10, 12, 360, 16, U("Tiêu đề trò chơi")
+    Set txtTitle = AddCtl(pg, "Forms.TextBox.1", 10, 30, 370, 20)
+    txtTitle.Text = CStr(cur(0))
+    If Len(txtTitle.Text) = 0 Then txtTitle.Text = GameTitle(mG)
+    Hook txtTitle, "T", "PV"
+    AddLbl pg, 10, 64, 360, 16, U("Giao diện (màu sắc, trang trí)")
+    Set cboTheme = AddCtl(pg, "Forms.ComboBox.1", 10, 82, 220, 20)
+    cboTheme.Style = 2
+    ch = Split(CStr(mDefs(1)(2)), "|")
+    For k = 0 To UBound(ch)
+        cboTheme.AddItem CStr(ch(k))
+    Next k
+    k = ChoiceIndex(CStr(cur(1)), ch)
+    If k = 0 Then k = DefaultThemeIdx(mG)
+    cboTheme.ListIndex = k - 1
+    Hook cboTheme, "C", "PV"
+    AddLbl pg, 10, 186, 360, 16, U("Âm thanh")
+    Set cboSound = AddCtl(pg, "Forms.ComboBox.1", 10, 204, 340, 20)
+    cboSound.Style = 2
+    cboSound.AddItem U("Tắt")
+    cboSound.AddItem U("Bật: tiếng chuông khi bắt đầu, vỗ tay khi hoàn thành")
+    cboSound.ListIndex = IIf(CfgGet(mCfg, "SOUND") = "1", 1, 0)
+    AddLbl pg, 10, 116, 370, 60, U("Mầm non: màu tươi, chữ to hơn. Trung học: màu trầm, gọn. Trò mầm non và trung học được chọn sẵn giao diện của cấp mình." & vbCr & vbCr & "Ô bên phải cho xem trước màu và chữ; bấm Áp dụng để tạo lại trò chơi.")
+
+    ' --- The Chu
+    Set pg = mp.Pages(1)
+    AddLbl pg, 10, 12, 360, 16, U("Phông chữ (gõ tên phông khác nếu máy có)")
+    Set cboFont = AddCtl(pg, "Forms.ComboBox.1", 10, 30, 220, 20)
+    cboFont.Style = 0
+    cboFont.AddItem U("Theo giao diện")
+    cboFont.AddItem "Arial"
+    cboFont.AddItem "Segoe UI"
+    cboFont.AddItem "Tahoma"
+    cboFont.AddItem "Calibri"
+    cboFont.AddItem "Times New Roman"
+    cboFont.AddItem "Verdana"
+    cboFont.AddItem "Comic Sans MS"
+    If Len(CfgGet(mCfg, "FONT")) > 0 Then cboFont.Text = CfgGet(mCfg, "FONT") Else cboFont.ListIndex = 0
+    Hook cboFont, "C", "PV"
+    AddLbl pg, 10, 64, 360, 16, U("Cỡ chữ")
+    Set cboSize = AddCtl(pg, "Forms.ComboBox.1", 10, 82, 220, 20)
+    cboSize.Style = 2
+    cboSize.AddItem U("Vừa")
+    cboSize.AddItem U("To (thêm 15%)")
+    cboSize.AddItem U("Rất to (thêm 30%)")
+    k = Val(CfgGet(mCfg, "SIZE"))
+    If k < 1 Or k > 3 Then k = 1
+    cboSize.ListIndex = k - 1
+    Hook cboSize, "C", "PV"
+    AddLbl pg, 10, 116, 370, 60, U("Chữ to giúp học sinh cuối lớp đọc rõ trên máy chiếu. Ô nào quá nhiều chữ, add-in tự thu nhỏ cho vừa.")
+
+    ' --- The Luat choi: tuy chon rieng cua tro (tu dong thu 3 cua bang tuy chon)
+    Set pg = mp.Pages(2)
+    nOpt = UBound(mDefs)
+    ReDim mOptCtl(0 To IIf(nOpt < 2, 0, nOpt))
+    y = 12
+    If nOpt < 2 Then
+        AddLbl pg, 10, y, 370, 30, U("Trò này chưa có tùy chọn luật chơi riêng; dưới đây là các tùy chọn chung.")
+    End If
+    ' Nhieu tuy chon (Lat cap: 5): moi tuy chon mot hang (nhan trai, o phai) cho vua trang
+    compact = (nOpt >= 5)
+    For i = 2 To nOpt
+        If compact Then
+            AddLbl pg, 10, y + 3, 170, 16, Split(CStr(mDefs(i)(0)), vbCr)(0)
+            cx = 185: cy = y: cw = 195
+        Else
+            AddLbl pg, 10, y, 370, 16, Split(CStr(mDefs(i)(0)), vbCr)(0)
+            cx = 10: cy = y + 18: cw = 250
+        End If
+        If UBound(mDefs(i)) >= 2 Then
+            Set c = AddCtl(pg, "Forms.ComboBox.1", cx, cy, cw, 20)
+            c.Style = 2
+            ch = Split(CStr(mDefs(i)(2)), "|")
+            For k = 0 To UBound(ch)
+                c.AddItem CStr(ch(k))
+            Next k
+            k = 0
+            If i <= UBound(cur) Then k = ChoiceIndex(CStr(cur(i)), ch)
+            If k = 0 Then k = ChoiceIndex(CStr(mDefs(i)(1)), ch)
+            If k = 0 Then k = 1
+            c.ListIndex = k - 1
+            Hook c, "C", "PV"
+        Else
+            Set c = AddCtl(pg, "Forms.TextBox.1", cx, cy, cw, 20)
+            If i <= UBound(cur) Then c.Text = CStr(cur(i))
+            If Len(c.Text) = 0 Then c.Text = CStr(mDefs(i)(1))
+            Hook c, "T", "PV"
+        End If
+        Set mOptCtl(i) = c
+        y = y + IIf(compact, 26, 48)
+    Next i
+    ' Tuy chon chung (ban 2.2)
+    If y < 50 Then y = 50
+    AddLbl pg, 10, y, 370, 16, U("Tùy chọn chung")
+    y = y + 20
+    AddLbl pg, 10, y + 3, 170, 16, U("Thứ tự câu hỏi")
+    Set cboShuf = AddCtl(pg, "Forms.ComboBox.1", 185, y, 195, 20)
+    cboShuf.Style = 2
+    cboShuf.AddItem U("Như bảng nhập liệu")
+    cboShuf.AddItem U("Tráo mỗi lần tạo lại")
+    cboShuf.ListIndex = IIf(CfgGet(mCfg, "SHUF") = "1", 1, 0)
+    If OrderFixed(mG) Then cboShuf.ListIndex = 0: cboShuf.Enabled = False
+    y = y + 26
+    AddLbl pg, 10, y + 3, 170, 16, U("Thứ tự phương án A, B, C, D")
+    Set cboShufOpt = AddCtl(pg, "Forms.ComboBox.1", 185, y, 195, 20)
+    cboShufOpt.Style = 2
+    cboShufOpt.AddItem U("Như bảng nhập liệu")
+    cboShufOpt.AddItem U("Tráo (đáp án tự đổi theo)")
+    cboShufOpt.ListIndex = IIf(CfgGet(mCfg, "SHUFOPT") = "1", 1, 0)
+    If Not HasAbcd(mG) Then cboShufOpt.ListIndex = 0: cboShufOpt.Enabled = False
+    y = y + 26
+    AddLbl pg, 10, y + 3, 170, 16, U("Giờ cho mỗi câu (tự chạy)")
+    Set cboTimer = AddCtl(pg, "Forms.ComboBox.1", 185, y, 195, 20)
+    cboTimer.Style = 2
+    For Each v In Array(0, 10, 15, 20, 30, 45, 60, 90, 120)
+        If v = 0 Then cboTimer.AddItem U("Không") Else cboTimer.AddItem v & U(" giây")
+    Next v
+    k = 0
+    Select Case CfgGet(mCfg, "TIMER")
+        Case "10": k = 1
+        Case "15": k = 2
+        Case "20": k = 3
+        Case "30": k = 4
+        Case "45": k = 5
+        Case "60": k = 6
+        Case "90": k = 7
+        Case "120": k = 8
+    End Select
+    cboTimer.ListIndex = k
+    If Not TimerOK(mG) Then cboTimer.ListIndex = 0: cboTimer.Enabled = False
+    y = y + 24
+    AddLbl pg, 10, y, 370, 28, U("Giờ mỗi câu: thanh mỏng ở mép dưới slide rút dần, hết giờ hiện HẾT GIỜ! Chỉ có ở slide ghi số câu (Câu 3/10...).")
+
+    ' --- The Nhan va ngon ngu
+    Set pg = mp.Pages(3)
+    AddLbl pg, 10, 10, 150, 16, U("Ngôn ngữ chữ trên slide")
+    Set cboLang = AddCtl(pg, "Forms.ComboBox.1", 160, 8, 140, 20)
+    cboLang.Style = 2
+    cboLang.AddItem U("Tiếng Việt")
+    cboLang.AddItem "English"
+    cboLang.ListIndex = IIf(CfgGet(mCfg, "LANG") = "EN", 1, 0)
+    Hook cboLang, "C", "LANG"
+    AddLbl pg, 10, 32, 370, 16, U("Sửa nhãn nếu muốn (để trống: dùng nhãn bên trái)")
+    labels = LabelList()
+    ReDim mLblCap(0 To UBound(labels))
+    ReDim mLblTxt(0 To UBound(labels))
+    For i = 0 To UBound(labels)
+        col = i \ 9
+        row = i Mod 9
+        Set mLblCap(i) = AddLbl(pg, 10 + col * 190, 54 + row * 26, 84, 16, "")
+        Set c = AddCtl(pg, "Forms.TextBox.1", 96 + col * 190, 52 + row * 26, 92, 20)
+        c.Text = CfgLabel(mCfg, CStr(labels(i)(0)))
+        Set mLblTxt(i) = c
+        Hook c, "T", "PV"
+    Next i
+    ShowLabelDefaults
+
+    ' --- The Nhan vat
+    Set pg = mp.Pages(4)
+    AddLbl pg, 10, 12, 360, 16, U("Nhân vật trong trò chơi (học sinh mặc áo màu đội)")
+    Set cboChar = AddCtl(pg, "Forms.ComboBox.1", 10, 30, 220, 20)
+    cboChar.Style = 2
+    cboChar.AddItem U("Bật: dùng nhân vật")
+    cboChar.AddItem U("Tắt: dùng ô màu như cũ")
+    cboChar.ListIndex = IIf(CfgGet(mCfg, "CHAR") = "0", 1, 0)
+    AddLbl pg, 10, 62, 360, 16, U("Số bạn mỗi đội (kéo co)")
+    Set cboCharN = AddCtl(pg, "Forms.ComboBox.1", 10, 80, 220, 20)
+    cboCharN.Style = 2
+    For k = 1 To 4
+        cboCharN.AddItem CStr(k) & U(" bạn")
+    Next k
+    k = Val(CfgGet(mCfg, "CHARN"))
+    If k < 1 Or k > 4 Then k = 3
+    cboCharN.ListIndex = k - 1
+    AddLbl pg, 10, 112, 360, 16, U("Ngoại hình")
+    Set cboCharMix = AddCtl(pg, "Forms.ComboBox.1", 10, 130, 340, 20)
+    cboCharMix.Style = 2
+    cboCharMix.AddItem U("Đa dạng: bạn trai, bạn gái, màu da và tóc khác nhau")
+    cboCharMix.AddItem U("Giống nhau: chỉ khác màu áo")
+    cboCharMix.ListIndex = IIf(CfgGet(mCfg, "CHARMIX") = "0", 1, 0)
+    AddLbl pg, 10, 160, 360, 16, U("Hiệu ứng động khi trình chiếu")
+    Set cboCharAnim = AddCtl(pg, "Forms.ComboBox.1", 10, 178, 340, 20)
+    cboCharAnim.Style = 2
+    cboCharAnim.AddItem U("Vui nhộn: nhún nhảy, vẫy tay, chạy, lắc đầu, mắt lấp lánh")
+    cboCharAnim.AddItem U("Nhẹ: chỉ lắc đầu và mắt lấp lánh (máy yếu)")
+    cboCharAnim.AddItem U("Tắt: nhân vật đứng yên")
+    Select Case CfgGet(mCfg, "CHARANIM")
+        Case "1": cboCharAnim.ListIndex = 1
+        Case "0": cboCharAnim.ListIndex = 2
+        Case Else: cboCharAnim.ListIndex = 0
+    End Select
+    Hook AddCtlBtn(pg, 10, 210, 220, 26, U("Chèn bảng mẫu nhân vật vào bài")), "B", "SHEET"
+    AddLbl pg, 10, 242, 370, 60, U("Có ở: Kéo co, Đua về đích, Bảng điểm, Cờ ôn tập, Trồng cây, Leo núi, Vòng quay, Bốc thăm. Khi bật hiệu ứng, mỗi bạn gồm vài hình rời (đầu, tay, chân): muốn dời chỗ, hãy quét chọn cả bạn rồi kéo.")
+
+    ' --- The Y tuong (goi y tuy chinh, nut Thu ngay, luu y tuong cua toi)
+    Set pg = mp.Pages(5)
+    Set lblMuc = AddLbl(pg, 10, 6, 370, 30, "")
+    AddLbl pg, 10, 38, 370, 14, U("Chọn một ý tưởng biến tấu:")
+    Set cboIdea = AddCtl(pg, "Forms.ComboBox.1", 10, 54, 370, 20)
+    cboIdea.Style = 2
+    Hook cboIdea, "C", "IDEA"
+    Set lblIdea = AddLbl(pg, 10, 78, 370, 40, "")
+    Hook AddCtlBtn(pg, 10, 120, 110, 24, U("Thử ngay")), "B", "TRY"
+    Set lblTry = AddLbl(pg, 128, 118, 252, 30, "")
+    Set txtMore = AddCtl(pg, "Forms.TextBox.1", 10, 152, 370, 84)
+    txtMore.MultiLine = True
+    txtMore.WordWrap = True
+    txtMore.ScrollBars = 2
+    txtMore.Locked = True
+    txtMore.BackColor = RGB(248, 248, 248)
+    AddLbl pg, 10, 246, 96, 14, U("Ý tưởng của tôi:")
+    Set txtMyName = AddCtl(pg, "Forms.TextBox.1", 104, 243, 142, 20)
+    Hook AddCtlBtn(pg, 252, 241, 128, 24, U("Lưu ý tưởng của tôi")), "B", "MINE"
+    AddLbl pg, 10, 268, 370, 22, U("Gõ tên rồi bấm Lưu: thiết lập đang chọn ở các thẻ được ghi vào Documents\TroChoiLopHoc\goiy_cua_toi.txt, cập nhật add-in không bị mất.")
+    LoadIdeas ""
+
+    ' --- The Noi dung (ban 1.7): nap mau theo mon, danh sach lop
+    Set pg = mp.Pages(6)
+    AddLbl pg, 10, 8, 370, 16, U("Nạp nội dung mẫu theo môn (thay nội dung bảng nhập liệu)")
+    Set cboSubj = AddCtl(pg, "Forms.ComboBox.1", 10, 26, 220, 20)
+    cboSubj.Style = 2
+    Set v = SampleSubjects(mG)
+    For Each ch In v
+        cboSubj.AddItem CStr(ch)
+    Next ch
+    Set c = AddCtlBtn(pg, 240, 24, 140, 24, U("Nạp mẫu"))
+    Hook c, "B", "MAU"
+    If cboSubj.ListCount > 0 Then
+        cboSubj.ListIndex = 0
+        AddLbl pg, 10, 52, 370, 30, U("Các môn có sẵn: Toán, Tiếng Việt, Khoa học, Tiếng Anh. Thêm bộ mẫu của bạn vào Documents\TroChoiLopHoc\mau_cua_toi.txt (cách viết như file MauTheoMon.txt).")
+    Else
+        cboSubj.Enabled = False
+        c.Enabled = False
+        AddLbl pg, 10, 52, 370, 30, U("Trò này chưa có bộ mẫu theo môn. Có ở các trò hỏi đáp, đúng sai, trắc nghiệm, phân loại, sắp xếp, ghép cặp và từ vựng.")
+    End If
+    AddLbl pg, 10, 96, 370, 16, U("Danh sách lớp (nhập tên một lần, dùng lại cho nhiều trò)")
+    Set cboClass = AddCtl(pg, "Forms.ComboBox.1", 10, 114, 220, 20)
+    cboClass.Style = 2
+    LoadClassList ""
+    Set c = AddCtlBtn(pg, 240, 112, 140, 24, U("Nạp vào bảng"))
+    Hook c, "B", "CLASSLOAD"
+    If Not NameGame(mG) Then c.Enabled = False
+    AddLbl pg, 10, 146, 370, 16, U("Lưu cột đầu của bảng nhập liệu thành danh sách, đặt tên:")
+    Set txtClassName = AddCtl(pg, "Forms.TextBox.1", 10, 164, 220, 20)
+    Hook AddCtlBtn(pg, 240, 162, 140, 24, U("Lưu danh sách")), "B", "CLASSSAVE"
+    AddLbl pg, 10, 196, 370, 80, U("Nạp danh sách lớp có ở: Bốc thăm, Vòng quay, Bảng điểm, Đua về đích, Công cụ lớp học. Danh sách nằm trong Documents\TroChoiLopHoc\lop, mỗi dòng một tên, sửa được bằng Notepad." & vbCr & vbCr & "Khi nạp, các thiết lập đang chọn ở các thẻ khác cũng được lưu lại.")
+
+    ' --- The Cua toi (ban 2.1): mau rieng, anh nen, logo, loi khen, tep giao dien
+    Set pg = mp.Pages(7)
+    AddLbl pg, 10, 6, 375, 16, U("Màu riêng (để trống: theo giao diện). Chọn trong danh sách hoặc gõ mã #RRGGBB")
+    AddLbl pg, 10, 27, 40, 16, U("Nền")
+    Set cboMyBg = MyColorBox(pg, 50, 24, 125, CfgGet(mCfg, "MYBG"))
+    AddLbl pg, 185, 27, 60, 16, U("Màu chính")
+    Set cboMyPri = MyColorBox(pg, 250, 24, 130, CfgGet(mCfg, "MYPRI"))
+    AddLbl pg, 10, 52, 40, 16, U("Nhấn")
+    Set cboMyAcc = MyColorBox(pg, 50, 49, 125, CfgGet(mCfg, "MYACC"))
+    mBgImg = CfgGet(mCfg, "BGIMG")
+    mLogo = CfgGet(mCfg, "LOGO")
+    Hook AddCtlBtn(pg, 10, 80, 90, 22, U("Ảnh nền...")), "B", "BGPICK"
+    Hook AddCtlBtn(pg, 104, 80, 40, 22, U("Bỏ")), "B", "BGNONE"
+    Set lblBgImg = AddLbl(pg, 150, 84, 235, 16, "")
+    Hook AddCtlBtn(pg, 10, 108, 90, 22, U("Logo trường...")), "B", "LOGOPICK"
+    Hook AddCtlBtn(pg, 104, 108, 40, 22, U("Bỏ")), "B", "LOGONONE"
+    Set cboLogoPos = AddCtl(pg, "Forms.ComboBox.1", 150, 109, 110, 20)
+    cboLogoPos.Style = 2
+    cboLogoPos.AddItem U("Góc trên phải")
+    cboLogoPos.AddItem U("Góc dưới trái")
+    cboLogoPos.AddItem U("Góc dưới phải")
+    k = CLng(Val(CfgGet(mCfg, "LOGOPOS")))
+    If k < 1 Or k > 3 Then k = 1
+    cboLogoPos.ListIndex = k - 1
+    Set lblLogo = AddLbl(pg, 266, 112, 120, 16, "")
+    ShowLookFiles
+    AddLbl pg, 10, 138, 180, 16, U("Lời khen (mỗi dòng một câu)")
+    AddLbl pg, 200, 138, 185, 16, U("Lời động viên khi sai")
+    Set txtPraise = AddCtl(pg, "Forms.TextBox.1", 10, 155, 182, 58)
+    Set txtEnc = AddCtl(pg, "Forms.TextBox.1", 200, 155, 182, 58)
+    For Each v In Array(txtPraise, txtEnc)
+        v.MultiLine = True
+        v.EnterKeyBehavior = True
+        v.ScrollBars = 2
+    Next v
+    txtPraise.Text = Replace(CfgGet(mCfg, "PRAISE"), "|", vbCrLf)
+    txtEnc.Text = Replace(CfgGet(mCfg, "ENCOUR"), "|", vbCrLf)
+    AddLbl pg, 10, 220, 375, 16, U("Giao diện của tôi: lưu tất cả mục trên (kèm phông chữ) thành tệp để dùng lại hoặc gửi đồng nghiệp")
+    Set cboThm = AddCtl(pg, "Forms.ComboBox.1", 10, 238, 140, 20)
+    cboThm.Style = 2
+    LoadThmList ""
+    Hook AddCtlBtn(pg, 154, 237, 46, 22, U("Nạp")), "B", "THMLOAD"
+    Set txtThmName = AddCtl(pg, "Forms.TextBox.1", 210, 238, 110, 20)
+    Hook AddCtlBtn(pg, 324, 237, 58, 22, U("Lưu")), "B", "THMSAVE"
+    AddLbl pg, 10, 262, 375, 28, U("Tệp .thm nằm trong Documents\TroChoiLopHoc\giaodien. Ảnh nền và logo được chép vào đó. Lời khen thay cho câu Chính xác, Giỏi quá... trên slide.")
+
+    ' --- Xem truoc
+    AddLbl Me, 412, 10, 220, 16, U("Xem trước")
+    Set pvBg = AddLbl(Me, 412, 28, 224, 126, "")
+    Set pvBar = AddLbl(Me, 412, 28, 224, 22, "")
+    Set pvCard = AddLbl(Me, 426, 58, 196, 40, "")
+    For i = 0 To 9
+        Set pvT(i) = AddLbl(Me, 420, 100, 40, 18, "")
+        pvT(i).TextAlign = 2
+        pvT(i).WordWrap = True
+    Next i
+    Set pvNext = AddLbl(Me, 572, 134, 58, 16, "")
+    For Each v In Array(pvBar, pvCard, pvNext)
+        v.TextAlign = 2
+        v.WordWrap = True
+    Next v
+    pvCard.BorderStyle = 1
+    AddLbl Me, 412, 162, 224, 150, U("Áp dụng: lưu tùy chỉnh vào bài và tạo lại trò chơi." & vbCr & vbCr & "Lưu làm mặc định: mọi trò tạo sau này dùng sẵn phông, cỡ chữ, ngôn ngữ, nhãn và luật chơi này." & vbCr & vbCr & "Khôi phục gốc: trả về thiết lập ban đầu của add-in.")
+
+    ' --- Nut
+    Hook AddBtn(6, 334, 150, 28, U("Áp dụng và tạo lại")), "B", "APPLY"
+    Hook AddBtn(162, 334, 160, 28, U("Lưu làm mặc định của tôi")), "B", "SAVE"
+    Hook AddBtn(328, 334, 120, 28, U("Khôi phục gốc")), "B", "RESET"
+    Hook AddBtn(546, 334, 90, 28, U("Đóng")), "B", "CLOSE"
+
+    mReady = True
+    UpdatePreview
+End Sub
+
+Private Function AddCtl(ByVal parent As Object, ByVal progId As String, ByVal x As Single, ByVal y As Single, ByVal w As Single, ByVal h As Single) As Object
+    Dim c As Object
+    Set c = parent.Controls.Add(progId)
+    c.Left = x: c.Top = y: c.Width = w: c.Height = h
+    On Error Resume Next
+    c.Font.Name = UI_FONT
+    c.Font.Size = 9
+    Set AddCtl = c
+End Function
+
+Private Function AddLbl(ByVal parent As Object, ByVal x As Single, ByVal y As Single, ByVal w As Single, ByVal h As Single, ByVal cap As String) As Object
+    Dim c As Object
+    Set c = AddCtl(parent, "Forms.Label.1", x, y, w, h)
+    c.Caption = cap
+    c.WordWrap = True
+    c.BackStyle = 0
+    Set AddLbl = c
+End Function
+
+Private Function AddCtlBtn(ByVal parent As Object, ByVal x As Single, ByVal y As Single, ByVal w As Single, ByVal h As Single, ByVal cap As String) As Object
+    Dim c As Object
+    Set c = AddCtl(parent, "Forms.CommandButton.1", x, y, w, h)
+    c.Caption = cap
+    Set AddCtlBtn = c
+End Function
+
+Private Function AddBtn(ByVal x As Single, ByVal y As Single, ByVal w As Single, ByVal h As Single, ByVal cap As String) As Object
+    Dim c As Object
+    Set c = AddCtl(Me, "Forms.CommandButton.1", x, y, w, h)
+    c.Caption = cap
+    Set AddBtn = c
+End Function
+
+Private Sub Hook(ByVal c As Object, ByVal kind As String, ByVal key As String)
+    Dim e As CLG_Evt
+    Set e = New CLG_Evt
+    Select Case kind
+        Case "B": Set e.Btn = c
+        Case "C": Set e.Cbo = c
+        Case "T": Set e.Txt = c
+    End Select
+    e.Key = key
+    Set e.Host = Me
+    mEvts.Add e
+End Sub
+
+' ---------------------------------------------------------------------------
+'  Su kien
+' ---------------------------------------------------------------------------
+Public Sub OnEvt(ByVal key As String)
+    If Not mReady Then Exit Sub
+    Select Case key
+        Case "APPLY"
+            ResultOpts = CollectOpts()
+            ResultCfg = CollectCfg()
+            Action = "APPLY"
+            Me.Hide
+        Case "SAVE": SaveDefaults
+        Case "RESET": ResetAll
+        Case "SHEET"
+            InsertCharacterSheet
+            Say U("Đã chèn slide bảng mẫu nhân vật ngay sau slide đang chọn. Đóng hộp này để xem."), 64
+        Case "CLOSE"
+            Action = ""
+            Me.Hide
+        Case "LANG"
+            ShowLabelDefaults
+            UpdatePreview
+        Case "IDEA": ShowIdea
+        Case "TRY": TryIdea
+        Case "MINE": SaveMine
+        Case "MAU": LoadSample
+        Case "CLASSLOAD": LoadClass
+        Case "CLASSSAVE": SaveClass
+        Case "BGPICK": PickLook True
+        Case "BGNONE": mBgImg = "": ShowLookFiles
+        Case "LOGOPICK": PickLook False
+        Case "LOGONONE": mLogo = "": ShowLookFiles
+        Case "THMLOAD": LoadThm
+        Case "THMSAVE": SaveThm
+        Case Else: UpdatePreview
+    End Select
+End Sub
+
+' ---------------------------------------------------------------------------
+'  The Noi dung (ban 1.7)
+' ---------------------------------------------------------------------------
+Private Sub LoadClassList(ByVal sel As String)
+    Dim v As Variant, k As Long, i As Long
+    cboClass.Clear
+    For Each v In ClassNames()
+        cboClass.AddItem CStr(v)
+        If CStr(v) = sel Then k = i
+        i = i + 1
+    Next v
+    If cboClass.ListCount > 0 Then
+        cboClass.ListIndex = k
+    Else
+        cboClass.AddItem U("(chưa có danh sách nào)")
+        cboClass.ListIndex = 0
+    End If
+End Sub
+
+Private Sub DataDone(ByVal rows As Collection)
+    Set ResultRows = rows
+    ResultOpts = CollectOpts()
+    ResultCfg = CollectCfg()
+    Action = "DATA"
+    Me.Hide
+End Sub
+
+Private Sub LoadSample()
+    Dim rows As Collection
+    If cboSubj.ListIndex < 0 Then Exit Sub
+    Set rows = SampleRows(mG, cboSubj.Text)
+    If rows.Count = 0 Then
+        Say U("Bộ mẫu này chưa có dòng nào."), 48
+        Exit Sub
+    End If
+    If Not AskYesNo(U("Thay toàn bộ nội dung bảng nhập liệu bằng bộ mẫu môn ") & cboSubj.Text & " (" & rows.Count & U(" dòng)?")) Then Exit Sub
+    DataDone rows
+End Sub
+
+Private Sub LoadClass()
+    Dim names As Collection
+    If ClassNames().Count = 0 Then
+        Say U("Chưa có danh sách lớp nào. Hãy nhập tên học sinh vào cột đầu của bảng, gõ tên danh sách rồi bấm Lưu danh sách."), 48
+        Exit Sub
+    End If
+    Set names = ClassLoad(cboClass.Text)
+    If names.Count = 0 Then
+        Say U("Danh sách này đang trống."), 48
+        Exit Sub
+    End If
+    If Not AskYesNo(U("Thay nội dung bảng nhập liệu bằng danh sách ") & cboClass.Text & " (" & names.Count & U(" tên)?")) Then Exit Sub
+    DataDone RowsFromNames(mG, names)
+End Sub
+
+Private Sub SaveClass()
+    Dim names As Collection, r As Variant, s As String, nm As String
+    Set names = New Collection
+    For Each r In mRows
+        s = Trim$(CStr(r(0)))
+        If Len(s) > 0 Then names.Add s
+    Next r
+    If names.Count = 0 Then
+        Say U("Cột đầu của bảng nhập liệu đang trống."), 48
+        Exit Sub
+    End If
+    nm = Trim$(txtClassName.Text)
+    If Len(nm) = 0 Then
+        Say U("Hãy gõ tên danh sách, ví dụ Lớp 3A."), 48
+        Exit Sub
+    End If
+    nm = ClassSave(nm, names)
+    If Len(nm) = 0 Then
+        Say U("Không ghi được danh sách vào ") & ClassFolder(), 48
+        Exit Sub
+    End If
+    LoadClassList nm
+    txtClassName.Text = ""
+    Say U("Đã lưu danh sách ") & nm & " (" & names.Count & U(" tên)."), 64
+End Sub
+
+' ---------------------------------------------------------------------------
+'  The Y tuong
+' ---------------------------------------------------------------------------
+Private Sub LoadIdeas(ByVal selName As String)
+    Dim ents As Collection, e As Variant, s As String, t As String, k As Long, i As Long, was As Boolean
+    was = mReady
+    On Error Resume Next
+    Set ents = GoiYEntries(mG)
+    On Error GoTo 0
+    If ents Is Nothing Then Set ents = New Collection
+    Set mIdeas = GoiYIdeas(ents)
+    s = GoiYJoin(ents, "MUC", "")
+    If Len(s) = 0 Then s = U("gợi ý đầy đủ cho trò này sẽ có ở bản sau. Dưới đây là ý tưởng nhanh và ý tưởng bạn đã lưu.")
+    lblMuc.Caption = U("Dùng để: ") & s
+    mReady = False
+    cboIdea.Clear
+    For Each e In mIdeas
+        If e(3) Then cboIdea.AddItem U("★ ") & e(0) Else cboIdea.AddItem CStr(e(0))
+    Next e
+    If mIdeas.Count = 0 Then cboIdea.AddItem U("(chưa có ý tưởng)")
+    k = 0
+    If Len(selName) > 0 Then
+        i = 0
+        For Each e In mIdeas
+            If CStr(e(0)) = selName Then k = i
+            i = i + 1
+        Next e
+    End If
+    cboIdea.ListIndex = k
+    mReady = was
+    ' Phan doc them: bam vao dau, meo, vi du theo mon, khi len lop
+    t = ""
+    s = GoiYJoin(ents, "BAM", "")
+    If Len(s) > 0 Then t = t & U("BẤM VÀO ĐÂU") & vbCr & s & vbCr & vbCr
+    s = GoiYJoin(ents, "MEO", U("• "))
+    If Len(s) > 0 Then t = t & U("MẸO NHẬP NỘI DUNG") & vbCr & s & vbCr & vbCr
+    s = GoiYJoin(ents, "MON", U("• "))
+    If Len(s) > 0 Then t = t & U("VÍ DỤ THEO MÔN") & vbCr & s & vbCr & vbCr
+    s = GoiYJoin(ents, "LOP", U("• "))
+    If Len(s) > 0 Then t = t & U("KHI LÊN LỚP") & vbCr & s
+    If Len(t) = 0 Then
+        If Len(GoiYShippedPath()) = 0 Then
+            t = U("Không tìm thấy file GoiY.txt cạnh add-in. Hãy cài lại bằng CaiDat.bat để có đủ gợi ý.")
+        Else
+            t = U("Trò này mới có ý tưởng nhanh. Hãy thử, rồi lưu cách làm của bạn bằng nút Lưu ý tưởng của tôi.")
+        End If
+    End If
+    txtMore.Text = t
+    txtMore.SelStart = 0
+    ShowIdea
+End Sub
+
+Private Function IdeaNow() As Variant
+    Dim k As Long
+    IdeaNow = Empty
+    If mIdeas Is Nothing Then Exit Function
+    k = cboIdea.ListIndex + 1
+    If k >= 1 And k <= mIdeas.Count Then IdeaNow = mIdeas.Item(k)
+End Function
+
+Private Sub ShowIdea()
+    Dim e As Variant
+    e = IdeaNow()
+    If IsEmpty(e) Then
+        lblIdea.Caption = ""
+        Exit Sub
+    End If
+    lblIdea.Caption = CStr(e(1))
+    If Len(CStr(e(2))) = 0 Then
+        lblTry.Caption = U("Ý tưởng này nằm ở nội dung bảng nhập liệu, không cần đổi thiết lập.")
+    Else
+        lblTry.Caption = U("Bấm Thử ngay để điền sẵn các ô, xem ở ô xem trước. Chưa áp dụng cho đến khi bấm Áp dụng.")
+    End If
+End Sub
+
+' Dien cac o theo thiet lap cua y tuong (chua ap dung)
+Private Sub TryIdea()
+    Dim e As Variant, st As String, v As String, ok As Boolean, i As Long, ch As Variant, k As Long
+    e = IdeaNow()
+    If IsEmpty(e) Then Exit Sub
+    st = CStr(e(2))
+    If Len(st) = 0 Then
+        lblTry.Caption = U("Ý tưởng này không cần đổi thiết lập: chỉ cần nhập nội dung theo mô tả.")
+        Exit Sub
+    End If
+    mReady = False
+    On Error Resume Next
+    v = GoiYSetting(st, "TITLE", ok)
+    If ok Then txtTitle.Text = v
+    v = GoiYSetting(st, "THEME", ok)
+    If ok Then
+        ch = Split(CStr(mDefs(1)(2)), "|")
+        k = ChoiceIndex(v, ch)
+        If k > 0 Then cboTheme.ListIndex = k - 1
+    End If
+    v = GoiYSetting(st, "SIZE", ok)
+    If ok Then
+        k = Val(v)
+        If k >= 1 And k <= 3 Then cboSize.ListIndex = k - 1
+    End If
+    v = GoiYSetting(st, "FONT", ok)
+    If ok Then
+        If Len(v) = 0 Then cboFont.ListIndex = 0 Else cboFont.Text = v
+    End If
+    v = GoiYSetting(st, "LANG", ok)
+    If ok Then cboLang.ListIndex = IIf(UCase$(v) = "EN", 1, 0)
+    v = GoiYSetting(st, "SOUND", ok)
+    If ok Then cboSound.ListIndex = IIf(v = "1", 1, 0)
+    v = GoiYSetting(st, "CHAR", ok)
+    If ok Then cboChar.ListIndex = IIf(v = "0", 1, 0)
+    v = GoiYSetting(st, "CHARN", ok)
+    If ok Then
+        k = Val(v)
+        If k >= 1 And k <= 4 Then cboCharN.ListIndex = k - 1
+    End If
+    v = GoiYSetting(st, "CHARMIX", ok)
+    If ok Then cboCharMix.ListIndex = IIf(v = "0", 1, 0)
+    v = GoiYSetting(st, "CHARANIM", ok)
+    If ok Then
+        Select Case v
+            Case "1": cboCharAnim.ListIndex = 1
+            Case "0": cboCharAnim.ListIndex = 2
+            Case Else: cboCharAnim.ListIndex = 0
+        End Select
+    End If
+    For i = 2 To UBound(mDefs)
+        v = GoiYSetting(st, "O" & CStr(i - 1), ok)
+        If ok Then
+            If UBound(mDefs(i)) >= 2 Then
+                ch = Split(CStr(mDefs(i)(2)), "|")
+                k = ChoiceIndex(v, ch)
+                If k > 0 Then mOptCtl(i).ListIndex = k - 1
+            Else
+                mOptCtl(i).Text = v
+            End If
+        End If
+    Next i
+    On Error GoTo 0
+    ShowLabelDefaults
+    mReady = True
+    UpdatePreview
+    lblTry.Caption = U("Đã điền sẵn theo ý tưởng: ") & CStr(e(0)) & U(". Xem ô xem trước, sửa thêm ở các thẻ nếu muốn, rồi bấm Áp dụng và tạo lại.")
+End Sub
+
+' Thiet lap hien tai cua hop thoai, dang "K=V|K=V" (chi ghi phan khac goc)
+Private Function SettingsNow() As String
+    Dim s As String, i As Long, v As String
+    If Trim$(txtTitle.Text) <> GameTitle(mG) Then s = s & "|TITLE=" & Replace(Trim$(txtTitle.Text), "|", "/")
+    If cboTheme.ListIndex + 1 <> DefaultThemeIdx(mG) Then s = s & "|THEME=" & cboTheme.Text
+    If cboSize.ListIndex > 0 Then s = s & "|SIZE=" & CStr(cboSize.ListIndex + 1)
+    If Len(FontNow()) > 0 Then s = s & "|FONT=" & FontNow()
+    If cboLang.ListIndex = 1 Then s = s & "|LANG=EN"
+    If cboSound.ListIndex = 1 Then s = s & "|SOUND=1"
+    If cboChar.ListIndex = 1 Then s = s & "|CHAR=0"
+    If cboCharN.ListIndex <> 2 Then s = s & "|CHARN=" & CStr(cboCharN.ListIndex + 1)
+    If cboCharMix.ListIndex = 1 Then s = s & "|CHARMIX=0"
+    If cboCharAnim.ListIndex > 0 Then s = s & "|CHARANIM=" & Choose(cboCharAnim.ListIndex + 1, "2", "1", "0")
+    For i = 2 To UBound(mDefs)
+        If UBound(mDefs(i)) >= 2 Then
+            v = CStr(mOptCtl(i).ListIndex + 1)
+        Else
+            v = Replace(Trim$(mOptCtl(i).Text), "|", "/")
+        End If
+        s = s & "|O" & CStr(i - 1) & "=" & v
+    Next i
+    If Len(s) > 0 Then s = Mid$(s, 2)
+    SettingsNow = s
+End Function
+
+Private Sub SaveMine()
+    Dim nm As String, desc As String
+    nm = Trim$(txtMyName.Text)
+    If Len(nm) = 0 Then
+        Say U("Hãy gõ tên cho ý tưởng (ví dụ: Kéo co tổ 3 với tổ 4) rồi bấm Lưu."), 48
+        Exit Sub
+    End If
+    desc = U("Ý tưởng của tôi, lưu ngày ") & Format$(Date, "dd/mm/yyyy") & "."
+    If GoiYSaveMine(mG, nm, desc, SettingsNow()) Then
+        txtMyName.Text = ""
+        LoadIdeas nm
+        lblTry.Caption = U("Đã lưu. Ý tưởng có dấu ★ là của bạn; lần sau mở hộp Tùy chỉnh của trò này, chọn nó rồi bấm Thử ngay.")
+    Else
+        Say U("Không ghi được file ý tưởng: ") & GoiYMinePath(), 48
+    End If
+End Sub
+
+Private Sub ShowLabelDefaults()
+    Dim labels As Variant, i As Long
+    labels = LabelList()
+    For i = 0 To UBound(labels)
+        If cboLang.ListIndex = 1 Then mLblCap(i).Caption = CStr(labels(i)(1)) Else mLblCap(i).Caption = CStr(labels(i)(0))
+    Next i
+End Sub
+
+' Nhan dang dung cho mot nhan goc (o sua > ngon ngu)
+Private Function LabelNow(ByVal vi As String) As String
+    Dim labels As Variant, i As Long
+    labels = LabelList()
+    For i = 0 To UBound(labels)
+        If CStr(labels(i)(0)) = vi Then
+            If Len(Trim$(mLblTxt(i).Text)) > 0 Then
+                LabelNow = Trim$(mLblTxt(i).Text)
+            ElseIf cboLang.ListIndex = 1 Then
+                LabelNow = CStr(labels(i)(1))
+            Else
+                LabelNow = vi
+            End If
+            Exit Function
+        End If
+    Next i
+    LabelNow = vi
+End Function
+
+Private Function FontNow() As String
+    FontNow = Trim$(cboFont.Text)
+    If cboFont.ListIndex = 0 Or Len(FontNow) = 0 Then FontNow = ""
+End Function
+
+' Bo dau tieng Viet, giu chu hoa dau cau (cho thanh tieu de hop thoai)
+Private Function NoMark(ByVal s As String) As String
+    Dim p As String
+    p = Plain(s)
+    NoMark = UCase$(Left$(p, 1)) & Mid$(p, 2)
+End Function
+
+' O du lieu cua giao vien (dong ri, cot ci, tinh tu 0); trong thi lay du lieu mau
+Private Function PvCell(ByVal ri As Long, ByVal ci As Long) As String
+    Dim r As Variant
+    On Error Resume Next
+    If ri < mRows.Count Then
+        r = mRows(ri + 1)
+        If ci <= UBound(r) Then PvCell = CStr(r(ci))
+        If Len(PvCell) > 0 Or ci > 0 Then Exit Function
+    End If
+    If IsArray(mSamples) Then
+        If ri <= UBound(mSamples) Then
+            If ci <= UBound(mSamples(ri)) Then PvCell = CStr(mSamples(ri)(ci))
+        End If
+    End If
+End Function
+
+Private Function PvCount() As Long
+    PvCount = mRows.Count
+    If PvCount = 0 And IsArray(mSamples) Then PvCount = UBound(mSamples) + 1
+End Function
+
+' Gia tri hien tai cua tuy chon luat choi thu i (tu o tren the Luat choi)
+Private Function OptNow(ByVal i As Long) As String
+    On Error Resume Next
+    If i <= UBound(mOptCtl) Then
+        If Not mOptCtl(i) Is Nothing Then OptNow = Trim$(mOptCtl(i).Text)
+    End If
+End Function
+
+Private Function ShortTxt(ByVal s As String, ByVal n As Long) As String
+    s = Replace(Replace(s, vbCr, " "), vbLf, " ")
+    If Len(s) > n Then ShortTxt = Left$(s, n - 1) & ChrW(8230) Else ShortTxt = s
+End Function
+
+Private Sub Tile(ByVal i As Long, ByVal x As Single, ByVal y As Single, ByVal w As Single, ByVal h As Single, _
+                 ByVal cap As String, ByVal back As Long, ByVal fore As Long, ByVal size As Single)
+    With pvT(i)
+        .Left = x: .Top = y: .Width = w: .Height = h
+        .Caption = cap
+        .BackStyle = 1: .BackColor = back: .ForeColor = fore
+        .Font.Size = size
+        .Visible = True
+    End With
+End Sub
+
+Private Sub PvCardAt(ByVal y As Single, ByVal h As Single, ByVal cap As String)
+    pvCard.Top = y: pvCard.Height = h
+    pvCard.Caption = cap
+    pvCard.Visible = True
+End Sub
+
+' Kieu bo cuc xem truoc theo tro choi
+Private Function PvKind() As String
+    Select Case mG
+        Case "DUNGSAI": PvKind = "TF"
+        Case "LOAITRU", "DOHINH", "LEOTHANG", "NEMBONG": PvKind = "MC"
+        Case "NHANBIET", "NGHETIENG", "DEMSO", "MECUNG", "DIENTU", "CHOTHUAN": PvKind = "CH"
+        Case "HAITHAT": PvKind = "THREE"
+        Case "KEOCO": PvKind = "ROPE"
+        Case "DUAVEDICH": PvKind = "LANES"
+        Case "BANGDIEM", "COONTAP": PvKind = "TEAMS"
+        Case "VONGQUAY", "BOCTHAM", "CONGCU", "SAPXEP", "GANNHAN", "BIENMAT", "TRUCTG": PvKind = "LIST"
+        Case "LATTHE", "NOICAP", "PHANLOAI", "THEGHINHO", "HINHGIONG", "GHEPBONG", "DIEMKHAC": PvKind = "PAIR"
+        Case "BANGO", "OCHU", "HOPQUA", "MANHGHEP", "LATCAP", "GHEPTRANH", "HAIQUA", "KHOBAU", "THOATHIEM": PvKind = "GRID"
+        Case "XEPCHU", "DOANCHU", "TIMTU", "MATTHU": PvKind = "WORD"
+        Case Else: PvKind = "QA"
+    End Select
+End Function
+
+Private Sub UpdatePreview()
+    Dim th As ThemeT, fnt As String, f As Single, v As Variant, labels As Variant, i As Long, n As Long
+    Dim w As Single, s As String, nm As String, k As Long, tsz As Single, nextCap As String
+    If Not mReady Then Exit Sub
+    th = GetTheme(cboTheme.Text)
+    ApplyMyLook CollectCfg(), th
+    fnt = FontNow()
+    If Len(fnt) = 0 Then fnt = th.FontName
+    f = th.Big * SizeFactor(CStr(cboSize.ListIndex + 1))
+    tsz = 8 * f
+    labels = LabelList()
+    pvBg.BackStyle = 1: pvBg.BackColor = th.Bg
+    pvBar.BackStyle = 1: pvBar.BackColor = th.Primary: pvBar.ForeColor = th.OnPrimary
+    pvBar.Caption = txtTitle.Text
+    pvCard.BackStyle = 1: pvCard.BackColor = th.Card: pvCard.ForeColor = th.Text
+    pvCard.BorderColor = th.Primary
+    pvCard.Visible = False
+    For i = 0 To 9
+        pvT(i).Visible = False
+        pvT(i).BorderStyle = 0
+    Next i
+    nextCap = LabelNow(CStr(labels(3)(0)))
+
+    Select Case PvKind()
+        Case "TF"
+            PvCardAt 56, 42, ShortTxt(PvCell(0, 0), 60)
+            Tile 0, 430, 104, 86, 22, LabelNow(CStr(labels(1)(0))), th.Good, RGB(255, 255, 255), tsz + 1
+            Tile 1, 528, 104, 86, 22, LabelNow(CStr(labels(2)(0))), th.Bad, RGB(255, 255, 255), tsz + 1
+        Case "MC"
+            PvCardAt 55, 34, ShortTxt(PvCell(0, 0), 50)
+            For i = 0 To 3
+                Tile i, 422 + (i Mod 2) * 102, 93 + (i \ 2) * 20, 98, 18, Chr$(65 + i) & ". " & ShortTxt(PvCell(0, i + 1), 16), Palette(i), RGB(255, 255, 255), tsz
+            Next i
+            nextCap = LabelNow(CStr(labels(0)(0)))
+        Case "CH"
+            PvCardAt 55, 34, ShortTxt(PvCell(0, 0), 50)
+            n = 0
+            For i = 1 To 3
+                If Len(PvCell(0, i)) > 0 Then n = n + 1
+            Next i
+            If n < 2 Then n = 2
+            w = (200 - (n - 1) * 4) / n
+            For i = 0 To n - 1
+                Tile i, 424 + i * (w + 4), 96, w, 28, ShortTxt(PvCell(0, i + 1), 14), Palette(i), RGB(255, 255, 255), tsz
+            Next i
+        Case "THREE"
+            For i = 0 To 2
+                Tile i, 424, 56 + i * 25, 200, 22, (i + 1) & ". " & ShortTxt(PvCell(0, i), 34), th.Card, th.Text, tsz
+                pvT(i).BorderStyle = 1: pvT(i).BorderColor = th.Primary
+            Next i
+        Case "ROPE"
+            PvCardAt 55, 30, ShortTxt(PvCell(0, 0), 50)
+            nm = OptNow(2): If Len(nm) = 0 Then nm = TXp(U("Đội Đỏ"), "Red Team")
+            Tile 0, 418, 96, 68, 22, ShortTxt(nm, 12), TeamColor(0), RGB(255, 255, 255), tsz
+            nm = OptNow(3): If Len(nm) = 0 Then nm = TXp(U("Đội Xanh"), "Blue Team")
+            Tile 1, 562, 96, 68, 22, ShortTxt(nm, 12), TeamColor(1), RGB(255, 255, 255), tsz
+            Tile 2, 488, 103, 72, 8, "", RGB(161, 110, 60), RGB(255, 255, 255), tsz
+            Tile 3, 518, 99, 12, 16, "", RGB(229, 57, 53), RGB(255, 255, 255), tsz
+            nextCap = LabelNow(CStr(labels(6)(0)))
+        Case "LANES"
+            n = PvCount(): If n > 4 Then n = 4
+            If n < 2 Then n = 2
+            For i = 0 To n - 1
+                s = PvCell(i, 0): If Len(s) = 0 Then s = TXp(U("Đội "), "Team ") & (i + 1)
+                Tile i, 418, 55 + i * 19, 54, 16, ShortTxt(s, 10), Palette(i), RGB(255, 255, 255), tsz - 1
+                Tile 5 + i, 476 + i * 30, 56 + i * 19, 14, 14, ChrW(9658), Palette(i), RGB(255, 255, 255), tsz - 1
+            Next i
+        Case "TEAMS"
+            If mG = "COONTAP" Then n = Val(OptNow(2)) Else n = PvCount()
+            If n < 1 Then n = 2
+            If n > 4 Then n = 4
+            w = (204 - (n - 1) * 4) / n
+            For i = 0 To n - 1
+                If mG = "COONTAP" Then s = TXp(U("Đội "), "Team ") & (i + 1) Else s = PvCell(i, 0)
+                Tile i, 422 + i * (w + 4), 56, w, 18, ShortTxt(s, 12), Palette(i), RGB(255, 255, 255), tsz
+                Tile 5 + i, 422 + i * (w + 4), 76, w, 50, IIf(mG = "COONTAP", ChrW(9679), "0"), th.Card, Palette(i), tsz * 2.2
+            Next i
+        Case "LIST"
+            n = PvCount(): If n > 4 Then n = 4
+            For i = 0 To n - 1
+                Tile i, 424, 56 + i * 18, 120, 16, ShortTxt(PvCell(i, 0), 18), Palette(i), RGB(255, 255, 255), tsz - 1
+            Next i
+            Select Case mG
+                Case "VONGQUAY": s = TXp("QUAY", "SPIN")
+                Case "BOCTHAM": s = TXp(U("BỐC THĂM"), "DRAW")
+                Case "SAPXEP", "GANNHAN": s = LabelNow(CStr(labels(8)(0)))
+                Case Else: s = LabelNow(CStr(labels(11)(0)))
+            End Select
+            Tile 8, 552, 70, 70, 40, s, th.Primary, th.OnPrimary, tsz + 1
+        Case "PAIR"
+            n = PvCount(): If n > 3 Then n = 3
+            If n < 1 Then n = 1
+            For i = 0 To n - 1
+                Tile i * 2, 424, 56 + i * 24, 94, 20, ShortTxt(PvCell(i, 0), 14), th.Primary, th.OnPrimary, tsz
+                Tile i * 2 + 1, 530, 56 + i * 24, 94, 20, ShortTxt(PvCell(i, 1), 14), th.Accent, th.OnPrimary, tsz
+            Next i
+        Case "GRID"
+            For i = 0 To 7
+                If mG = "BANGO" Then s = PvCell(i, 1) Else s = CStr(i + 1)
+                If Len(s) = 0 Then s = CStr(i + 1)
+                Tile i, 422 + (i Mod 4) * 51, 56 + (i \ 4) * 36, 47, 32, s, Palette(i), RGB(255, 255, 255), tsz + 2
+            Next i
+        Case "WORD"
+            s = UCase$(Replace(PvCell(0, 0), " ", ""))
+            If Len(s) > 8 Then s = Left$(s, 8)
+            n = Len(s)
+            If n = 0 Then s = "ABC": n = 3
+            w = 24
+            For i = 0 To n - 1
+                k = IIf(mG = "XEPCHU", n - 1 - i, i)
+                Tile i, 424 + (200 - n * (w + 2)) / 2 + i * (w + 2), 60, w, 26, IIf(mG = "DOANCHU" And i Mod 2 = 1, "_", Mid$(s, k + 1, 1)), th.Primary, th.OnPrimary, tsz + 2
+            Next i
+            If Len(PvCell(0, 1)) > 0 Then Tile 9, 424, 92, 200, 22, ShortTxt(PvCell(0, 1), 34), th.Card, th.Text, tsz
+        Case Else
+            PvCardAt 56, 42, ShortTxt(PvCell(0, 0), 60)
+            s = PvCell(0, 1)
+            If Len(s) = 0 Then s = LabelNow(CStr(labels(0)(0)))
+            Tile 0, 450, 104, 148, 22, ShortTxt(s, 24), th.Good, RGB(255, 255, 255), tsz + 1
+    End Select
+
+    pvNext.BackStyle = 1: pvNext.BackColor = th.Accent: pvNext.ForeColor = th.OnPrimary
+    pvNext.Caption = nextCap
+    On Error Resume Next
+    For Each v In Array(pvBar, pvCard, pvNext)
+        v.Font.Name = fnt
+        v.Font.Bold = True
+    Next v
+    For i = 0 To 9
+        pvT(i).Font.Name = fnt
+        pvT(i).Font.Bold = True
+    Next i
+    pvBar.Font.Size = 9 * f
+    pvCard.Font.Size = 9 * f
+    pvNext.Font.Size = 7 * f
+End Sub
+
+' Chu theo ngon ngu dang chon trong hop (truoc khi ap dung)
+Private Function TXp(ByVal vi As String, ByVal en As String) As String
+    If cboLang.ListIndex = 1 Then TXp = en Else TXp = vi
+End Function
+
+' ---------------------------------------------------------------------------
+'  Doc ket qua
+' ---------------------------------------------------------------------------
+Private Function CollectOpts() As Variant
+    Dim arr() As String, i As Long, ch As Variant
+    ReDim arr(0 To UBound(mDefs))
+    arr(0) = Trim$(txtTitle.Text)
+    ch = Split(CStr(mDefs(1)(2)), "|")
+    arr(1) = ChoiceText(ch, cboTheme.ListIndex + 1)
+    For i = 2 To UBound(mDefs)
+        If UBound(mDefs(i)) >= 2 Then
+            ch = Split(CStr(mDefs(i)(2)), "|")
+            arr(i) = ChoiceText(ch, mOptCtl(i).ListIndex + 1)
+        Else
+            arr(i) = Trim$(mOptCtl(i).Text)
+        End If
+    Next i
+    CollectOpts = arr
+End Function
+
+Private Function CollectCfg() As String
+    Dim cfg As String, labels As Variant, i As Long
+    cfg = mCfg
+    cfg = CfgSet(cfg, "FONT", FontNow())
+    cfg = CfgSet(cfg, "SIZE", IIf(cboSize.ListIndex > 0, CStr(cboSize.ListIndex + 1), ""))
+    cfg = CfgSet(cfg, "LANG", IIf(cboLang.ListIndex = 1, "EN", ""))
+    cfg = CfgSet(cfg, "SOUND", IIf(cboSound.ListIndex = 1, "1", ""))
+    cfg = CfgSet(cfg, "CHAR", IIf(cboChar.ListIndex = 1, "0", ""))
+    cfg = CfgSet(cfg, "CHARN", IIf(cboCharN.ListIndex = 2, "", CStr(cboCharN.ListIndex + 1)))
+    cfg = CfgSet(cfg, "CHARMIX", IIf(cboCharMix.ListIndex = 1, "0", ""))
+    cfg = CfgSet(cfg, "CHARANIM", Choose(cboCharAnim.ListIndex + 1, "", "1", "0"))
+    cfg = CfgSet(cfg, "SHUF", IIf(cboShuf.ListIndex = 1, "1", ""))
+    cfg = CfgSet(cfg, "SHUFOPT", IIf(cboShufOpt.ListIndex = 1, "1", ""))
+    cfg = CfgSet(cfg, "TIMER", IIf(cboTimer.ListIndex > 0, Split(cboTimer.Text, " ")(0), ""))
+    cfg = CfgSet(cfg, "MYBG", ColorCode(cboMyBg.Text))
+    cfg = CfgSet(cfg, "MYPRI", ColorCode(cboMyPri.Text))
+    cfg = CfgSet(cfg, "MYACC", ColorCode(cboMyAcc.Text))
+    cfg = CfgSet(cfg, "BGIMG", mBgImg)
+    cfg = CfgSet(cfg, "LOGO", mLogo)
+    cfg = CfgSet(cfg, "LOGOPOS", IIf(cboLogoPos.ListIndex > 0, CStr(cboLogoPos.ListIndex + 1), ""))
+    cfg = CfgSet(cfg, "PRAISE", JoinLines(txtPraise.Text))
+    cfg = CfgSet(cfg, "ENCOUR", JoinLines(txtEnc.Text))
+    labels = LabelList()
+    For i = 0 To UBound(labels)
+        cfg = CfgSetLabel(cfg, CStr(labels(i)(0)), mLblTxt(i).Text)
+    Next i
+    CollectCfg = cfg
+End Function
+
+Private Sub SaveDefaults()
+    Dim d As String, i As Long, lns As Variant, p As Variant, cfg As String
+    d = LoadMyDefaults()
+    ' Phan chung: thay bang thiet lap hien tai (bo nhan cu roi ghi lai)
+    lns = Split(d, vbLf)
+    d = ""
+    For i = 0 To UBound(lns)
+        If Len(lns(i)) > 0 Then
+            p = Split(CStr(lns(i)), vbTab)
+            If CStr(p(0)) = "THEME" Or CStr(p(0)) = "O" Then d = d & lns(i) & vbLf
+        End If
+    Next i
+    cfg = CfgCommon(CollectCfg())
+    d = d & cfg
+    ' Giao dien: chi luu khi khac giao dien mac dinh theo cap hoc cua tro
+    If cboTheme.ListIndex + 1 <> DefaultThemeIdx(mG) Then
+        d = CfgSet(d, "THEME", cboTheme.Text)
+    Else
+        d = CfgSet(d, "THEME", "")
+    End If
+    For i = 2 To UBound(mDefs)
+        If UBound(mDefs(i)) >= 2 Then
+            d = CfgSetOpt(d, mG, i, mOptCtl(i).Text)
+        Else
+            d = CfgSetOpt(d, mG, i, Trim$(mOptCtl(i).Text))
+        End If
+    Next i
+    SaveMyDefaults d
+    Say U("Đã lưu mặc định của bạn. Các trò tạo sau này sẽ dùng sẵn phông chữ, cỡ chữ, ngôn ngữ, nhãn, nhân vật") & _
+        IIf(cboTheme.ListIndex + 1 <> DefaultThemeIdx(mG), U(", giao diện ") & cboTheme.Text, "") & _
+        U(" và luật chơi của trò ") & GameTitle(mG) & "." & vbCr & vbCr & _
+        U("Bấm Áp dụng và tạo lại nếu muốn trò hiện tại cũng đổi theo."), 64
+End Sub
+
+Private Sub ResetAll()
+    Dim i As Long, ch As Variant, k As Long, fso As Object
+    mReady = False
+    cboTheme.ListIndex = DefaultThemeIdx(mG) - 1
+    cboFont.ListIndex = 0
+    cboSize.ListIndex = 0
+    cboLang.ListIndex = 0
+    cboSound.ListIndex = 0
+    cboChar.ListIndex = 0
+    cboCharN.ListIndex = 2
+    cboCharMix.ListIndex = 0
+    cboCharAnim.ListIndex = 0
+    cboShuf.ListIndex = 0: cboShufOpt.ListIndex = 0: cboTimer.ListIndex = 0
+    cboMyBg.ListIndex = 0: cboMyPri.ListIndex = 0: cboMyAcc.ListIndex = 0
+    mBgImg = "": mLogo = "": cboLogoPos.ListIndex = 0
+    txtPraise.Text = "": txtEnc.Text = ""
+    ShowLookFiles
+    For i = 0 To UBound(mLblTxt)
+        mLblTxt(i).Text = ""
+    Next i
+    For i = 2 To UBound(mDefs)
+        If UBound(mDefs(i)) >= 2 Then
+            ch = Split(CStr(mDefs(i)(2)), "|")
+            k = ChoiceIndex(CStr(mDefs(i)(1)), ch)
+            If k = 0 Then k = 1
+            mOptCtl(i).ListIndex = k - 1
+        Else
+            mOptCtl(i).Text = CStr(mDefs(i)(1))
+        End If
+    Next i
+    ShowLabelDefaults
+    mReady = True
+    UpdatePreview
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    If fso.FileExists(MyDefaultsPath()) Then
+        If AskYesNo(U("Đã trả các ô về thiết lập gốc (chưa áp dụng)." & vbCr & vbCr & "Bạn có muốn xóa luôn mặc định của tôi đã lưu, để các trò tạo sau dùng thiết lập gốc?")) Then
+            fso.DeleteFile MyDefaultsPath()
+        End If
+    End If
+End Sub
+
+' ---------------------------------------------------------------------------
+'  The Cua toi (ban 2.1)
+' ---------------------------------------------------------------------------
+Private Function MyColorBox(ByVal pg As Object, ByVal x As Single, ByVal y As Single, ByVal w As Single, ByVal cur As String) As Object
+    Dim c As Object, v As Variant
+    Set c = AddCtl(pg, "Forms.ComboBox.1", x, y, w, 20)
+    c.Style = 0
+    c.AddItem U("Theo giao diện")
+    For Each v In MyColorList()
+        c.AddItem CStr(v(0))
+    Next v
+    If Len(ColorCode(cur)) > 0 Then c.Text = ColorName(ColorCode(cur)) Else c.ListIndex = 0
+    Hook c, "C", "PV"
+    Set MyColorBox = c
+End Function
+
+Private Function JoinLines(ByVal t As String) As String
+    Dim p As Variant, i As Long, out As String, x As String
+    t = Replace(Replace(t, vbCrLf, vbLf), vbCr, vbLf)
+    p = Split(t, vbLf)
+    For i = 0 To UBound(p)
+        x = Trim$(Replace(CStr(p(i)), "|", "/"))
+        If Len(x) > 0 Then out = out & IIf(Len(out) > 0, "|", "") & x
+    Next i
+    JoinLines = out
+End Function
+
+Private Function ShortFile(ByVal p As String) As String
+    Dim k As Long
+    k = InStrRev(p, "\")
+    If k > 0 Then ShortFile = Mid$(p, k + 1) Else ShortFile = p
+End Function
+
+Private Sub ShowLookFiles()
+    lblBgImg.Caption = IIf(Len(mBgImg) > 0, ShortFile(mBgImg), U("(không có ảnh nền)"))
+    lblLogo.Caption = IIf(Len(mLogo) > 0, ShortFile(mLogo), U("(không có logo)"))
+End Sub
+
+Private Sub PickLook(ByVal bg As Boolean)
+    Dim p As String
+    p = PickImage(IIf(bg, U("Chọn ảnh nền (nên dùng ảnh nhạt màu, khổ ngang)"), U("Chọn logo trường (PNG nền trong suốt là đẹp nhất)")))
+    If Len(p) = 0 Then Exit Sub
+    p = KeepImage(p)
+    If bg Then mBgImg = p Else mLogo = p
+    ShowLookFiles
+End Sub
+
+Private Sub LoadThmList(ByVal sel As String)
+    Dim v As Variant, k As Long, i As Long
+    cboThm.Clear
+    For Each v In ThmNames()
+        cboThm.AddItem CStr(v)
+        If CStr(v) = sel Then k = i
+        i = i + 1
+    Next v
+    If cboThm.ListCount > 0 Then
+        cboThm.ListIndex = k
+    Else
+        cboThm.AddItem U("(chưa có)")
+        cboThm.ListIndex = 0
+    End If
+End Sub
+
+Private Sub LoadThm()
+    Dim t As String, c As String, k As Long, ch As Variant, was As Boolean
+    If ThmNames().Count = 0 Then
+        Say U("Chưa có giao diện nào được lưu. Chọn màu, ảnh, logo rồi gõ tên và bấm Lưu."), 48
+        Exit Sub
+    End If
+    t = ThmLoad(cboThm.Text)
+    If Len(t) = 0 Then
+        Say U("Không đọc được tệp giao diện ") & cboThm.Text, 48
+        Exit Sub
+    End If
+    was = mReady
+    mReady = False
+    c = CfgGet(t, "THEME")
+    If Len(c) > 0 Then
+        ch = Split(CStr(mDefs(1)(2)), "|")
+        k = ChoiceIndex(c, ch)
+        If k > 0 Then cboTheme.ListIndex = k - 1
+    End If
+    SetColorBox cboMyBg, CfgGet(t, "MYBG")
+    SetColorBox cboMyPri, CfgGet(t, "MYPRI")
+    SetColorBox cboMyAcc, CfgGet(t, "MYACC")
+    mBgImg = CfgGet(t, "BGIMG")
+    mLogo = CfgGet(t, "LOGO")
+    k = CLng(Val(CfgGet(t, "LOGOPOS")))
+    If k < 1 Or k > 3 Then k = 1
+    cboLogoPos.ListIndex = k - 1
+    txtPraise.Text = Replace(CfgGet(t, "PRAISE"), "|", vbCrLf)
+    txtEnc.Text = Replace(CfgGet(t, "ENCOUR"), "|", vbCrLf)
+    If Len(CfgGet(t, "FONT")) > 0 Then cboFont.Text = CfgGet(t, "FONT")
+    ShowLookFiles
+    mReady = was
+    UpdatePreview
+    If (Len(CfgGet(t, "BGIMG")) > 0 And Len(Dir$(mBgImg)) = 0) Or (Len(CfgGet(t, "LOGO")) > 0 And Len(Dir$(mLogo)) = 0) Then
+        Say U("Đã nạp giao diện, nhưng máy này không có file ảnh nền hoặc logo của nó. Hãy chọn lại ảnh."), 48
+    End If
+End Sub
+
+Private Sub SetColorBox(ByVal c As Object, ByVal code As String)
+    If Len(ColorCode(code)) > 0 Then c.Text = ColorName(ColorCode(code)) Else c.ListIndex = 0
+End Sub
+
+Private Sub SaveThm()
+    Dim nm As String
+    nm = Trim$(txtThmName.Text)
+    If Len(nm) = 0 Then
+        Say U("Hãy gõ tên giao diện, ví dụ Trường Hoa Sen."), 48
+        Exit Sub
+    End If
+    nm = ThmSave(nm, CollectCfg(), cboTheme.Text)
+    If Len(nm) = 0 Then
+        Say U("Không ghi được tệp giao diện vào ") & ThmFolder(), 48
+        Exit Sub
+    End If
+    LoadThmList nm
+    txtThmName.Text = ""
+    Say U("Đã lưu giao diện ") & nm & U(". Gửi đồng nghiệp: chép cả thư mục Documents\TroChoiLopHoc\giaodien."), 64
+End Sub
