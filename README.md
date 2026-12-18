@@ -19,10 +19,8 @@ Trò chơi lớp học thêm một thẻ mới vào PowerPoint. Giáo viên ch�
 
 ![Các trò chơi được tạo thành slide trong PowerPoint](ribbon/powerpoint-view.png)
 
-[! [Xem video] (https://i9.ytimg.com/vi_webp/7UB4G32ePQk/mqdefault.webp?v=6b24cb44&sqp=COCXk9kG&rs=AOn4CLDAbJnjWxkvQqTD1Bbh2UEsCqQxpg)](https://youtu.be/7UB4G32ePQk?si=4TfJbZfywpjZTTQJ)
 
-
-[![Watch the video](https://img.youtube.com/vi/_5tFXJQIzi4/0.jpg)](https://www.youtube.com/watch?v=_7UB4G32ePQk)
+[![Watch the video]](https://www.youtube.com/watch?v=_7UB4G32ePQk)
 
 
 ## Điểm nổi bật
