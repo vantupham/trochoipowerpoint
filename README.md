@@ -19,6 +19,8 @@ Trò chơi lớp học thêm một thẻ mới vào PowerPoint. Giáo viên ch�
 
 ![Các trò chơi được tạo thành slide trong PowerPoint](ribbon/powerpoint-view.png)
 
+[! [Xem video] (https://i9.ytimg.com/vi_webp/7UB4G32ePQk/mqdefault.webp?v=6b24cb44&sqp=COCXk9kG&rs=AOn4CLDAbJnjWxkvQqTD1Bbh2UEsCqQxpg)](https://youtu.be/7UB4G32ePQk?si=4TfJbZfywpjZTTQJ)
+
 ## Điểm nổi bật
 
 - **47 trò chơi** cho Mầm non, Tiểu học và Trung học: đố vui, ô chữ, ghép nối, kéo thả, thi đua đội, tư duy khám phá.
